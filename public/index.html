@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>GoodNotes</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <div class="app">
+      <header>
+        <h1>GoodNotes</h1>
+        <p class="sub">Notes & tasks — lightweight for StackPilot</p>
+        <div class="stats">
+          <span id="noteCount">0 notes</span>
+          <span id="todoCount">0 tasks</span>
+        </div>
+      </header>
+
+      <main class="grid">
+        <section class="panel">
+          <h2>Notes</h2>
+          <input id="noteTitle" placeholder="Title" />
+          <textarea id="noteBody" placeholder="Write a note…" rows="4"></textarea>
+          <div class="colors" id="colorPick"></div>
+          <div class="row">
+            <button type="button" id="saveNote" class="btn primary">Save</button>
+            <button type="button" id="newNote" class="btn">New</button>
+            <button type="button" id="delNote" class="btn danger" hidden>Delete</button>
+          </div>
+          <ul id="notesList" class="list"></ul>
+        </section>
+
+        <section class="panel">
+          <h2>Tasks</h2>
+          <form id="todoForm" class="row">
+            <input id="todoInput" placeholder="Add a task…" />
+            <button type="submit" class="btn primary">Add</button>
+          </form>
+          <ul id="todoList" class="list todos"></ul>
+        </section>
+      </main>
+    </div>
+    <script src="app.js"></script>
+  </body>
+</html>

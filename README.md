@@ -1,20 +1,18 @@
 # GoodNotes
 
-A modern **notes + todo** web app with a polished UI. Built to demo deploy on [StackPilot](https://github.com/shivin4/StackPilot).
+Lightweight **notes + todo** app — optimized for **StackPilot** on small VMs (single-stage Docker, no React build).
 
 ## Features
 
-- Create, edit, delete color-coded notes
-- Todo list with checkboxes and progress
-- REST API + React frontend
-- Docker-ready for PaaS deploy
+- Color-coded notes (create, edit, delete)
+- Todo list with checkboxes
+- Express API + static HTML/JS UI
+- ~15 MB image build (Express only)
 
 ## Run locally
 
 ```bash
 npm install
-cd client && npm install && cd ..
-npm run build
 npm start
 ```
 
@@ -22,15 +20,15 @@ Open http://localhost:3000
 
 ## Deploy on StackPilot
 
-1. Open StackPilot dashboard
-2. New project → repo: `https://github.com/shivin4/goodnotes.git`
-3. Deploy → open live URL `/apps/<id>/`
+1. Public repo: `https://github.com/shivin4/goodnotes.git`
+2. StackPilot → New project → paste URL → **Deploy**
+3. Open live link when status is `running`
 
-## Tech
+**Requirements:** `Dockerfile` at root, `EXPOSE 3000`, app listens on `0.0.0.0`.
 
-- **Backend:** Node.js, Express
-- **Frontend:** React, Vite
-- **Storage:** JSON files (`data/`)
+## Why lightweight?
+
+Previous versions used React + Vite (two-stage Docker build). That often **OOMs on 1 GiB Azure VMs** during `npm install` / `vite build`. This version uses plain HTML/CSS/JS — one `npm install express` in Docker.
 
 ## API
 
@@ -38,3 +36,8 @@ Open http://localhost:3000
 - `PUT/DELETE /api/notes/:id`
 - `GET/POST /api/todos`
 - `PATCH/DELETE /api/todos/:id`
+- `GET /api/health`
+
+## Tech
+
+Node.js, Express, JSON file storage (`data/`)

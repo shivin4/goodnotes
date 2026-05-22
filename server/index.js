@@ -1,5 +1,4 @@
 const express = require("express");
-const cors = require("cors");
 const fs = require("fs");
 const path = require("path");
 const { randomUUID } = require("crypto");
@@ -7,10 +6,10 @@ const { randomUUID } = require("crypto");
 const app = express();
 const PORT = process.env.PORT || 3000;
 const DATA_DIR = path.join(__dirname, "..", "data");
+const PUBLIC_DIR = path.join(__dirname, "..", "public");
 const NOTES_FILE = path.join(DATA_DIR, "notes.json");
 const TODOS_FILE = path.join(DATA_DIR, "todos.json");
 
-app.use(cors());
 app.use(express.json());
 
 function ensureData() {
@@ -22,10 +21,9 @@ function ensureData() {
         [
           {
             id: randomUUID(),
-            title: "Welcome to GoodNotes",
-            body: "Capture ideas, meeting notes, and study points in one place.",
-            color: "amber",
-            createdAt: new Date().toISOString(),
+            title: "Welcome",
+            body: "Lightweight GoodNotes — built for StackPilot on small VMs.",
+            color: "sky",
             updatedAt: new Date().toISOString(),
           },
         ],
@@ -38,20 +36,7 @@ function ensureData() {
     fs.writeFileSync(
       TODOS_FILE,
       JSON.stringify(
-        [
-          {
-            id: randomUUID(),
-            text: "Deploy this app on StackPilot",
-            done: false,
-            createdAt: new Date().toISOString(),
-          },
-          {
-            id: randomUUID(),
-            text: "Add custom domain (optional)",
-            done: false,
-            createdAt: new Date().toISOString(),
-          },
-        ],
+        [{ id: randomUUID(), text: "Deploy on StackPilot", done: false }],
         null,
         2
       )
@@ -77,10 +62,9 @@ app.post("/api/notes", (req, res) => {
   const notes = readJson(NOTES_FILE);
   const note = {
     id: randomUUID(),
-    title: req.body.title?.trim() || "Untitled",
-    body: req.body.body?.trim() || "",
+    title: (req.body.title || "").trim() || "Untitled",
+    body: (req.body.body || "").trim(),
     color: req.body.color || "sky",
-    createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
   };
   notes.unshift(note);
@@ -90,22 +74,24 @@ app.post("/api/notes", (req, res) => {
 
 app.put("/api/notes/:id", (req, res) => {
   const notes = readJson(NOTES_FILE);
-  const idx = notes.findIndex((n) => n.id === req.params.id);
-  if (idx === -1) return res.status(404).json({ error: "Not found" });
-  notes[idx] = {
-    ...notes[idx],
-    title: req.body.title?.trim() ?? notes[idx].title,
-    body: req.body.body?.trim() ?? notes[idx].body,
-    color: req.body.color ?? notes[idx].color,
+  const i = notes.findIndex((n) => n.id === req.params.id);
+  if (i === -1) return res.status(404).json({ error: "Not found" });
+  notes[i] = {
+    ...notes[i],
+    title: (req.body.title ?? notes[i].title).trim(),
+    body: (req.body.body ?? notes[i].body).trim(),
+    color: req.body.color ?? notes[i].color,
     updatedAt: new Date().toISOString(),
   };
   writeJson(NOTES_FILE, notes);
-  res.json(notes[idx]);
+  res.json(notes[i]);
 });
 
 app.delete("/api/notes/:id", (req, res) => {
-  const notes = readJson(NOTES_FILE).filter((n) => n.id !== req.params.id);
-  writeJson(NOTES_FILE, notes);
+  writeJson(
+    NOTES_FILE,
+    readJson(NOTES_FILE).filter((n) => n.id !== req.params.id)
+  );
   res.status(204).end();
 });
 
@@ -115,9 +101,8 @@ app.post("/api/todos", (req, res) => {
   const todos = readJson(TODOS_FILE);
   const todo = {
     id: randomUUID(),
-    text: req.body.text?.trim() || "New task",
+    text: (req.body.text || "").trim() || "Task",
     done: false,
-    createdAt: new Date().toISOString(),
   };
   todos.unshift(todo);
   writeJson(TODOS_FILE, todos);
@@ -126,24 +111,24 @@ app.post("/api/todos", (req, res) => {
 
 app.patch("/api/todos/:id", (req, res) => {
   const todos = readJson(TODOS_FILE);
-  const idx = todos.findIndex((t) => t.id === req.params.id);
-  if (idx === -1) return res.status(404).json({ error: "Not found" });
-  if (typeof req.body.done === "boolean") todos[idx].done = req.body.done;
-  if (req.body.text) todos[idx].text = req.body.text.trim();
+  const i = todos.findIndex((t) => t.id === req.params.id);
+  if (i === -1) return res.status(404).json({ error: "Not found" });
+  if (typeof req.body.done === "boolean") todos[i].done = req.body.done;
   writeJson(TODOS_FILE, todos);
-  res.json(todos[idx]);
+  res.json(todos[i]);
 });
 
 app.delete("/api/todos/:id", (req, res) => {
-  const todos = readJson(TODOS_FILE).filter((t) => t.id !== req.params.id);
-  writeJson(TODOS_FILE, todos);
+  writeJson(
+    TODOS_FILE,
+    readJson(TODOS_FILE).filter((t) => t.id !== req.params.id)
+  );
   res.status(204).end();
 });
 
-const dist = path.join(__dirname, "..", "client", "dist");
-if (fs.existsSync(dist)) {
-  app.use(express.static(dist));
-  app.get("*", (_, res) => res.sendFile(path.join(dist, "index.html")));
-}
+app.use(express.static(PUBLIC_DIR));
+app.get("*", (_, res) => res.sendFile(path.join(PUBLIC_DIR, "index.html")));
 
-app.listen(PORT, () => console.log(`GoodNotes running on port ${PORT}`));
+app.listen(PORT, "0.0.0.0", () =>
+  console.log(`GoodNotes on http://0.0.0.0:${PORT}`)
+);
