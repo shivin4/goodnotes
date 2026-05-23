@@ -12,12 +12,21 @@ let color = "sky";
 
 const $ = (id) => document.getElementById(id);
 
+function apiBase() {
+  const parts = window.location.pathname.split("/").filter(Boolean);
+  if (parts[0] === "apps" && parts[1]) {
+    return `/apps/${parts[1]}/api`;
+  }
+  return "/api";
+}
+
 async function api(path, opts) {
-  const r = await fetch("/api" + path, {
+  const r = await fetch(apiBase() + path, {
     headers: { "Content-Type": "application/json" },
     ...opts,
   });
   if (r.status === 204) return null;
+  if (!r.ok) throw new Error(`API error ${r.status}`);
   return r.json();
 }
 
@@ -122,10 +131,19 @@ function clearEditor() {
 }
 
 async function load() {
-  [notes, todos] = await Promise.all([
-    api("/notes"),
-    api("/todos"),
-  ]);
+  try {
+    [notes, todos] = await Promise.all([api("/notes"), api("/todos")]);
+    if (!Array.isArray(notes)) notes = [];
+    if (!Array.isArray(todos)) todos = [];
+  } catch {
+    notes = [];
+    todos = [];
+    $("noteCount").textContent = "API offline";
+    $("todoCount").textContent = "check deploy";
+    renderNotes();
+    renderTodos();
+    return;
+  }
   if (!activeId && notes[0]) selectNote(notes[0].id);
   renderNotes();
   renderTodos();
